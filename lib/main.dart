@@ -1,353 +1,638 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_application_2/add_transaction_screen.dart';
-import 'package:flutter_application_2/data/models/transaction.dart';
-import 'package:flutter_application_2/data/services/api_services.dart';
-import 'package:flutter_application_2/edit_transaction_screen.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:flutter_application_2/transaction_screen.dart';
+import 'BottomNavigationBarItems/stats_page.dart';
+import 'ActionIcons/transfer_screen.dart';
+import 'BottomNavigationBarItems/card_page.dart';
+import 'BottomNavigationBarItems/profile_page.dart';
+import 'ActionIcons/withdraw_screen.dart';
+import 'ActionIcons/top_up_screen.dart';
+import 'ActionIcons/invest_screen.dart';
+
 
 void main() {
-  runApp(FinanceApp());
+  runApp(const FinanceApp());
 }
 
 class FinanceApp extends StatelessWidget {
   const FinanceApp({super.key});
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      debugShowCheckedModeBanner: false,
       title: 'Finance App',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         useMaterial3: true,
+        fontFamily: 'SF Pro Display',
       ),
-      home: HomePage(),
+      home: const HomePage(),
     );
   }
 }
 
-class TransactionListWidget extends StatefulWidget {
-  const TransactionListWidget({super.key});
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
 
   @override
-  _TransactionListWidgetState createState() => _TransactionListWidgetState();
+  State<HomePage> createState() => _HomePageState();
 }
 
-class _TransactionListWidgetState extends State<TransactionListWidget> {
-  List<Transaction> transactions = [];
-  bool isLoading = true;
-  String? error;
+class _HomePageState extends State<HomePage> {
+  int _currentIndex = 0;
+  bool _balanceVisible = true;
 
-  @override
-  void initState() {
-    super.initState();
-    loadTransactions();
-  }
+  List<Widget> get _pages => [
+        _buildHomePage(),
+        const CardScreen(),
+        const StatsPage(),
+        const ProfileScreen(),
+      ];
 
-  Future<void> loadTransactions() async {
-    try {
-      setState(() {
-        isLoading = true;
-        error = null;
-      });
-
-      final fetchedTransactions = await TransactionService.getAllTransactions();
-
-      setState(() {
-        transactions = fetchedTransactions;
-        isLoading = false;
-      });
-    } catch (e) {
-      setState(() {
-        error = e.toString();
-        isLoading = false;
-      });
-    }
-  }
-
-  Future<void> postHardcodedTransaction() async {
-    await TransactionService.postHardcodedTransaction();
-    loadTransactions();
-  }
-
-  Future<void> deleteTransaction(int id) async {
-    await TransactionService.deleteTransaction(id);
-    loadTransactions();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text('Transactions')),
-      // Floating Action Button
-      floatingActionButton: FloatingActionButton(
-        onPressed: () async {
-          final result = await Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => AddTransactionScreen()),
-          );
-          if (result == true)
-            loadTransactions(); // refresh after successful add
-        },
-        child: const Icon(Icons.add),
-      ),
-      body: isLoading
-          ? Center(child: CircularProgressIndicator())
-          : error != null
-              ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text('Error: $error'),
-                      ElevatedButton(
-                        onPressed: loadTransactions,
-                        child: Text('Retry'),
-                      ),
-                    ],
-                  ),
-                )
-              : ListView.builder(
-                  itemCount: transactions.length,
-                  itemBuilder: (context, index) {
-                    final transaction = transactions[index];
-                    print('Transaction: ${transaction.toJson()}');
-                    return ListTile(
-                      title: Text(transaction.title),
-                      subtitle: Text(transaction.desc),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.edit),
-                            onPressed: () async {
-                              final result = await Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                    builder: (context) => EditTransactionScreen(
-                                        transaction: transaction)),
-                              );
-                              if (result == true)
-                                loadTransactions(); // refresh after update
-                            },
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.delete),
-                            onPressed: () async {
-                              await TransactionService.deleteTransaction(
-                                  transaction.id!);
-                              loadTransactions(); // Refresh the list
-                            },
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-    );
-  }
-}
-
-class HomePage extends StatelessWidget {
-  HomePage({super.key});
-  final List<Map<String, String>> transactions = [
-    {
-      'title': 'Youtube',
-      'desc': 'Subscription Payment',
-      'amount': '\$15.00',
-      'date': '16 May 2024'
-    },
-    {
-      'title': 'Stripe',
-      'desc': 'Monthly Salary',
-      'amount': '+\$3,000',
-      'date': '15 May 2024'
-    },
-    {
-      'title': 'Google Play',
-      'desc': 'E-book Purchase',
-      'amount': '\$139.00',
-      'date': '14 May 2024'
-    },
-    {
-      'title': 'OVO',
-      'desc': 'Top Up E-Money',
-      'amount': '\$180.00',
-      'date': '18 May 2024'
-    },
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Color(0xFFF5F6FA),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: 0,
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-          BottomNavigationBarItem(icon: Icon(Icons.credit_card), label: 'Card'),
-          BottomNavigationBarItem(icon: Icon(Icons.bar_chart), label: 'Stats'),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
-        ],
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            const Text(
-              'Hello, Regina!\nWelcome back',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 20),
-            Card(
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20)),
-              elevation: 3,
-              child: Padding(
-                padding: const EdgeInsets.all(20.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('YOUR BALANCE',
-                        style: TextStyle(color: Colors.grey)),
-                    const SizedBox(height: 5),
-                    const Text(
-                      '\$41,379.00',
-                      style:
-                          TextStyle(fontSize: 30, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: const [
-                        ActionIcon(label: 'Transfer', icon: Icons.send),
-                        ActionIcon(label: 'Withdraw', icon: Icons.money_off),
-                        ActionIcon(label: 'Invest', icon: Icons.trending_up),
-                        ActionIcon(label: 'Top Up', icon: Icons.add),
-                      ],
-                    )
+  Widget _buildHomePage() {
+    return SafeArea(
+      child: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xFF6366F1),
+                    Color(0xFF8B5CF6),
+                    Color(0xFFA855F7),
                   ],
                 ),
               ),
-            ),
-            const SizedBox(height: 20),
-            Card(
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20)),
-              child: ListTile(
-                title: Text(
-                    "Let's check your Financial Insight for the month of June!"),
-                leading: CircleAvatar(
-                    backgroundColor: Colors.deepPurple,
-                    child: Icon(Icons.lightbulb, color: Colors.white)),
+              child: Column(
+                children: [
+                  _buildHeader(),
+                  _buildBalanceCard(),
+                  const SizedBox(height: 20),
+                ],
               ),
             ),
-            const SizedBox(height: 20),
-            const Text('Recent Transactions',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 10),
-            ElevatedButton(
-              onPressed: () {
-                //TransactionListScreen();
-
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (context) => TransactionListWidget()),
-                );
-              },
-              child: Text('View All Transactions'),
+          ),
+          SliverToBoxAdapter(
+            child: Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(30),
+                  topRight: Radius.circular(30),
+                ),
+              ),
+              child: Column(
+                children: [
+                  const SizedBox(height: 30),
+                  _buildQuickActions(),
+                  const SizedBox(height: 30),
+                  _buildServices(),
+                  const SizedBox(height: 30),
+                  _buildPromotions(),
+                  const SizedBox(height: 40),
+                ],
+              ),
             ),
-            const SizedBox(height: 10),
-            ...transactions.map((tx) => ListTile(
-                  contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                  title: Column(
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Row(
+        children: [
+          const CircleAvatar(
+            radius: 25,
+            backgroundImage: AssetImage('assets/profile.jpg'),
+            backgroundColor: Colors.white,
+          ),
+          const SizedBox(width: 15),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Good Morning',
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.8),
+                    fontSize: 14,
+                  ),
+                ),
+                const Text(
+                  'Regina',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: IconButton(
+              icon: const Icon(Icons.notifications_outlined, color: Colors.white),
+              onPressed: () {},
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBalanceCard() {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.all(25),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Total Balance',
+                style: TextStyle(
+                  color: Colors.grey[600],
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _balanceVisible = !_balanceVisible;
+                  });
+                },
+                child: Icon(
+                  _balanceVisible ? Icons.visibility : Icons.visibility_off,
+                  color: Colors.grey[600],
+                  size: 20,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _balanceVisible ? '\$41,379.00' : '••••••••',
+            style: const TextStyle(
+              fontSize: 32,
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
+          ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(
+                child: _buildBalanceInfo(
+                  'Income',
+                  '+\$12,450',
+                  Colors.green,
+                  Icons.trending_up,
+                ),
+              ),
+              Container(
+                width: 1,
+                height: 40,
+                color: Colors.grey[300],
+              ),
+              Expanded(
+                child: _buildBalanceInfo(
+                  'Expense',
+                  '-\$8,240',
+                  Colors.red,
+                  Icons.trending_down,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBalanceInfo(String title, String amount, Color color, IconData icon) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 15),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Icon(icon, color: color, size: 16),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: TextStyle(
+                  color: Colors.grey[600],
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            amount,
+            style: TextStyle(
+              color: color,
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuickActions() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Quick Actions',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
+          ),
+          const SizedBox(height: 20),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _buildActionButton(
+                'Transfer',
+                Icons.send_outlined,
+                const Color(0xFF6366F1),
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const TransferScreen()),
+                ),
+              ),
+              _buildActionButton(
+                'Withdraw',
+                Icons.account_balance_wallet_outlined,
+                const Color(0xFFEC4899),
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const WithdrawScreen()),
+                ),
+              ),
+              _buildActionButton(
+                'Top Up',
+                Icons.add_circle_outline,
+                const Color(0xFF10B981),
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const TopUpScreen()),
+                ),
+              ),
+              _buildActionButton(
+                'Invest',
+                Icons.trending_up_outlined,
+                const Color(0xFFF59E0B),
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const InvestScreen()),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActionButton(String label, IconData icon, Color color, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        children: [
+          Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Icon(
+              icon,
+              color: color,
+              size: 28,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: Colors.black87,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildServices() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Services',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
+          ),
+          const SizedBox(height: 15),
+          Row(
+            children: [
+              Expanded(
+                child: _buildServiceCard(
+                  'Bills & Utilities',
+                  'Pay your monthly bills',
+                  Icons.receipt_long_outlined,
+                  const Color(0xFF8B5CF6),
+                ),
+              ),
+              const SizedBox(width: 15),
+              Expanded(
+                child: _buildServiceCard(
+                  'Mobile Recharge',
+                  'Top up your phone',
+                  Icons.smartphone_outlined,
+                  const Color(0xFF06B6D4),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 15),
+          Row(
+            children: [
+              Expanded(
+                child: _buildServiceCard(
+                  'Insurance',
+                  'Manage your policies',
+                  Icons.security_outlined,
+                  const Color(0xFFEF4444),
+                ),
+              ),
+              const SizedBox(width: 15),
+              Expanded(
+                child: _buildServiceCard(
+                  'Loans',
+                  'Apply for quick loans',
+                  Icons.account_balance_outlined,
+                  const Color(0xFF10B981),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildServiceCard(String title, String subtitle, IconData icon, Color color) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.grey[50],
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey[200]!),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              icon,
+              color: color,
+              size: 24,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            style: TextStyle(
+              fontSize: 12,
+              color: Colors.grey[600],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPromotions() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Special Offers',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                ),
+              ),
+              TextButton(
+                onPressed: () {},
+                child: const Text(
+                  'View All',
+                  style: TextStyle(
+                    color: Color(0xFF6366F1),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 15),
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)],
+              ),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          if (tx['title'] == 'Youtube')
-                            FaIcon(FontAwesomeIcons.youtube,
-                                color: Colors.red, size: 28),
-                          if (tx['title'] == 'Stripe')
-                            FaIcon(FontAwesomeIcons.stripe,
-                                color: Colors.indigo, size: 28),
-                          if (tx['title'] == 'Google Play')
-                            FaIcon(FontAwesomeIcons.googlePlay,
-                                color: Colors.green, size: 28),
-                          if (tx['title'] == 'OVO')
-                            CircleAvatar(
-                              backgroundColor: Colors.deepPurple,
-                              radius: 14,
-                              child: Text(
-                                'O',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 18,
-                                ),
-                              ),
-                            ),
-                          const SizedBox(width: 12),
-                          Text(
-                            tx['title']!,
-                            style: const TextStyle(fontWeight: FontWeight.w900),
-                          ),
-                        ],
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(left: 40.0),
-                        child: Text(
-                          tx['desc']!,
-                          style: const TextStyle(color: Colors.grey),
-                        ),
-                      ),
-                    ],
-                  ),
-                  trailing: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        tx['amount']!,
+                      const Text(
+                        'Get 5% Cashback',
                         style: TextStyle(
-                          color: tx['amount']!.startsWith('+')
-                              ? Colors.green
-                              : Colors.black,
+                          color: Colors.white,
+                          fontSize: 18,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 8),
                       Text(
-                        tx['date']!,
-                        style:
-                            const TextStyle(fontSize: 12, color: Colors.grey),
-                      )
+                        'On all your transactions this month',
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.9),
+                          fontSize: 14,
+                        ),
+                      ),
+                      const SizedBox(height: 15),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Text(
+                          'Learn More',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
-                )),
+                ),
+                Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(40),
+                  ),
+                  child: const Icon(
+                    Icons.card_giftcard_outlined,
+                    color: Colors.white,
+                    size: 40,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.grey[50],
+      body: _pages[_currentIndex],
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.grey.withOpacity(0.2),
+              spreadRadius: 1,
+              blurRadius: 10,
+              offset: const Offset(0, -5),
+            ),
+          ],
+        ),
+        child: BottomNavigationBar(
+          currentIndex: _currentIndex,
+          type: BottomNavigationBarType.fixed,
+          backgroundColor: Colors.transparent,
+          selectedItemColor: const Color(0xFF6366F1),
+          unselectedItemColor: Colors.grey[400],
+          selectedFontSize: 12,
+          unselectedFontSize: 12,
+          elevation: 0,
+          onTap: (index) {
+            setState(() {
+              _currentIndex = index;
+            });
+          },
+          items: const [
+            BottomNavigationBarItem(
+              icon: Icon(Icons.home_outlined),
+              activeIcon: Icon(Icons.home),
+              label: 'Home',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.credit_card_outlined),
+              activeIcon: Icon(Icons.credit_card),
+              label: 'Cards',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.bar_chart_outlined),
+              activeIcon: Icon(Icons.bar_chart),
+              label: 'Analytics',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.person_outline),
+              activeIcon: Icon(Icons.person),
+              label: 'Profile',
+            ),
           ],
         ),
       ),
     );
   }
-}
-
-class ActionIcon extends StatelessWidget {
-  final String label;
-  final IconData icon;
-
-  const ActionIcon({super.key, required this.label, required this.icon});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        CircleAvatar(
-          radius: 25,
-          backgroundColor: Colors.deepPurple,
-          child: Icon(icon, color: Colors.white),
-        ),
-        const SizedBox(height: 5),
-        Text(label)
-      ],
-    );
   }
-}

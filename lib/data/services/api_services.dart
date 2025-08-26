@@ -4,7 +4,7 @@ import 'package:flutter_application_2/data/models/transaction.dart';
 import 'package:http/http.dart' as http;
 
 class TransactionService {
-  static const String baseUrl = 'http://10.0.2.2:8080/api/transactions/'; // For Android emulator
+  static const String baseUrl = 'http://10.0.2.2:9090/api/transactions/'; // For Android emulator
   // Use 'http://localhost:8080/api/transactions' for iOS simulator
   // Use your actual server IP for physical devices
 
